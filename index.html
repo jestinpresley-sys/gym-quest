@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gym Quest</title>
+<meta name="claude:search" content="A game-style workout tracker. Log gym sessions to earn XP, level up, keep a weekly streak, defeat a new weekly boss, complete daily quests, unlock achievements and spend coins on real-life rewards you set yourself. Bold cobalt and yellow arcade look, like an RPG character sheet and quest board for fitness.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful arcade RPG, encouraging, punchy
+   IDEA: an RPG character sheet + quest board where gym sessions are attacks
+   PICTURE: this week's boss monster with an HP bar, hit by every session
+   COLOUR and TYPE: cobalt field, white, hot yellow accent; Silkscreen for game numbers, Rubik for text
+   LAYOUT: hero band = character + boss + log button; then week/quests, rewards/achievements, history/settings */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6ff,#0c1030);--card:light-dark(#fff,#161b45);--ink:light-dark(#0d1236,#eef1ff);--mute:light-dark(#5a6190,#9ea6d6);--line:light-dark(#dfe3f7,#2a3170);--cob:light-dark(#2340d8,#1a2c9c);--cob2:light-dark(#1a30a8,#121f74);--y:#ffd23f;--red:#ff4d5e;--ok:#25c27a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.px{font-family:Silkscreen,ui-monospace,monospace}h2{font-size:24px;line-height:1.1;margin:0 0 14px}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px}
+.muted{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:linear-gradient(160deg,var(--cob),var(--cob2));color:#fff}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:center}
+.who{display:flex;gap:16px;align-items:center}
+.lvl{flex:none;width:86px;height:86px;border-radius:20px;background:var(--y);color:#0d1236;display:grid;place-items:center;text-align:center;line-height:1;box-shadow:0 6px 0 #c99a00}
+.lvl b{font-size:36px;display:block}.lvl small{font-size:11px}
+.who h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;text-wrap:balance}
+.ttl{color:var(--y);font-weight:700}
+.bar{height:18px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--y);border-radius:9px;transition:width .6s}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.stat{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}.stat b{font-size:24px;display:block;line-height:1.1}.stat span{font-size:13px;opacity:.85}
+.go{width:100%;font-size:20px;font-weight:800;background:var(--y);color:#0d1236;border:0;box-shadow:0 6px 0 #c99a00;min-height:58px}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #c99a00}
+.boss{background:rgba(0,0,0,.18);border-radius:24px;padding:16px}
+.bhead{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.bhead b{font-size:20px}.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.hp{height:22px;border-radius:11px;background:rgba(0,0,0,.35);overflow:hidden;border:2px solid rgba(255,255,255,.4)}
+.hp i{display:block;height:100%;background:var(--red);transition:width .6s}
+.boss{background:#07050f;border:4px solid #0b0712;box-shadow:0 0 0 4px rgba(255,255,255,.25);border-radius:6px}.fig{min-height:290px;image-rendering:pixelated}
+.hp{border-radius:0;border:3px solid #fff;background:#0b0712}.hp i{background:repeating-linear-gradient(90deg,#ff3b4e 0 10px,#d81e34 10px 12px)}
+.pbob{animation:pb 1.2s steps(1) infinite}@keyframes pb{50%{transform:translateY(-9px)}}
+.molten{animation:mo .8s steps(1) infinite}@keyframes mo{50%{opacity:.6}}
+.fa{animation:fa .5s steps(1) infinite}.fb{animation:fa .5s steps(1) infinite reverse;opacity:0}@keyframes fa{0%{opacity:1}50%{opacity:0}}
+.pblink{animation:bl 3.4s steps(1) infinite}@keyframes bl{94%{opacity:0}}
+.shake svg{animation:fl .5s steps(3)}@keyframes fl{30%{filter:brightness(3) saturate(0)}}
+.shake{animation:sh .5s}@keyframes sh{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+@media(max-width:760px){.hgrid{grid-template-columns:minmax(0,1fr)}.boss{order:2}.side{display:contents}.who{order:1}.stats{order:3}.go{order:4}.xpwrap{order:1}}
+</style>
+<section class="band hero"><div class="wrap hgrid">
+ <div class="side">
+  <div class="who"><div class="lvl px"><div><small>LVL</small><b id="lv">1</b></div></div>
+   <div><h1 id="nm">Player 1</h1><div class="ttl" id="tt">Couch Recruit</div></div></div>
+  <div class="xpwrap" style="margin-top:16px"><div class="bar"><i id="xb" style="width:0"></i></div><div style="font-size:14px;opacity:.9" id="xt">0 / 100 XP to next level</div></div>
+  <div class="stats">
+   <div class="stat"><b class="px" id="sk">0</b><span>week streak</span></div>
+   <div class="stat"><b class="px" id="cn">0</b><span>coins</span></div>
+   <div class="stat"><b class="px" id="tot">0</b><span>sessions</span></div>
+  </div>
+  <button class="go" id="logBtn">Log a workout &nbsp;+XP</button>
+ </div>
+ <div class="boss" id="bossBox">
+  <div class="bhead"><b id="bn">Couch Golem</b><span class="px" style="font-size:13px" id="bl">Weekly boss</span></div>
+  <div class="fig" id="bfig"><svg id="bsvg" viewBox="0 0 320 240" aria-label="This week's boss"></svg></div>
+  <div class="hp"><i id="hpb" style="width:100%"></i></div>
+  <div style="font-size:14px;margin-top:6px;opacity:.9" id="hpt">300 / 300 HP — each workout deals 100 damage</div>
+ </div>
+</div></section>
+
+<style>
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}@media(max-width:820px){.g2{grid-template-columns:minmax(0,1fr)}}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{text-align:center;border-radius:12px;padding:8px 2px;border:2px dashed var(--line);font-size:13px}
+.day.s{border:2px solid var(--cob)}.day.d{background:var(--ok);border-color:var(--ok);color:#fff}.day.t{box-shadow:0 0 0 3px var(--y)}
+.day b{display:block;font-size:18px}
+.wl{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700;margin:14px 0 6px}.wl:first-of-type{margin-top:0}.wl span{color:var(--mute);font-weight:400}
+.pips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.pip{height:16px;background:var(--line)}.pip.part{background:light-dark(#b9dcf7,#24507a)}.pip.w{background:#3fa9f5}.pip.s{background:var(--ok)}.pip.t{outline:3px solid var(--y);outline-offset:1px}
+.q{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:2px solid var(--line)}.q:first-of-type{border-top:0}
+.chk{flex:none;width:30px;height:30px;border-radius:9px;border:3px solid var(--line);display:grid;place-items:center}
+.q.on .chk{background:var(--ok);border-color:var(--ok)}.q.on .qn{text-decoration:line-through;opacity:.6}
+.qx{margin-left:auto;font-weight:700;color:var(--cob);white-space:nowrap}:root .qx{color:light-dark(#2340d8,#ffd23f)}
+</style>
+<section class="band"><div class="wrap g2">
+ <div class="card"><h2>This week</h2><div class="wl">Gym <span id="wlG"></span></div><div class="days" id="days"></div><div class="wl">Water <span id="wlW"></span></div><div class="pips" id="pW"></div><div class="wl">Walking <span id="wlS"></span></div><div class="pips" id="pS"></div><p class="muted" id="wk" style="margin:12px 0 0"></p></div>
+ <div class="card"><h2>Today's quests</h2><div id="quests"></div><p class="muted" style="margin:8px 0 0">Quests complete automatically when a logged workout meets them. New ones every day.</p></div>
+</div></section>
+
+<style>
+.trk{display:flex;flex-direction:column;gap:12px}.tk{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.big{font-size:clamp(30px,6vw,40px);line-height:1;white-space:nowrap}.big small{font-size:15px;color:var(--mute);font-family:Rubik,sans-serif}
+.drops{display:flex;flex-wrap:wrap;gap:4px}.drop{width:34px;height:44px;padding:0;border:0;background:none;min-height:44px}
+.drop svg{width:100%;height:100%}.drop rect{shape-rendering:crispEdges}
+.sbar{height:20px;background:var(--line);overflow:hidden}.sbar i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--ok) 0 10px,#1a9e62 10px 12px);transition:width .5s}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1;font-weight:700}.row input{flex:1.4;width:0}
+.mini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;align-items:end;height:54px}
+.mini div{background:var(--line);min-height:3px;position:relative}.mini div.hit{background:var(--ok)}.mini div.wa{background:#3fa9f5}.mini div.sw{background:#8fdcb5}
+.ml{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-size:12px;color:var(--mute);text-align:center}
+.earn{font-weight:700;color:light-dark(#2340d8,#ffd23f);white-space:nowrap}
+</style>
+<section class="band"><div class="wrap g2">
+ <div class="card trk"><div class="tk"><h2 style="margin:0">Hydration</h2><span class="earn" id="wEarn"></span></div>
+  <div class="tk"><span class="big px" id="wBig">0<small> / 8 glasses</small></span><span class="muted" id="wSt"></span></div>
+  <div class="drops" id="drops" aria-label="Tap a drop to log a glass of water"></div>
+  <div class="row"><button id="wAdd" style="background:#3fa9f5;border-color:#3fa9f5;color:#fff">+1 glass (8 oz)</button><button id="wSub" style="flex:.5" aria-label="Remove a glass">−1</button></div>
+  <div><div class="mini" id="wMini"></div><div class="ml" id="wMl"></div></div>
+ </div>
+ <div class="card trk"><div class="tk"><h2 style="margin:0">Walking</h2><span class="earn" id="sEarn"></span></div>
+  <div class="tk"><span class="big px" id="sBig">0<small> / 8,000 steps</small></span><span class="muted" id="sSt"></span></div>
+  <div class="sbar"><i id="sBar" style="width:0"></i></div>
+  <div class="row"><button data-st="1000">+1k</button><button data-st="2500">+2.5k</button><button data-st="5000">+5k</button></div>
+  <form class="row" id="sForm"><input id="sIn" type="number" min="0" step="100" inputmode="numeric" placeholder="Set today's total" aria-label="Today's total steps"><button>Set</button></form>
+  <div><div class="mini" id="sMini"></div><div class="ml" id="sMl"></div></div>
+ </div>
+</div></section>
+
+
+<style>
+.rw{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:2px solid var(--line)}.rw:first-child{border-top:0}
+.rw .nm{flex:1}.cost{font-weight:700;white-space:nowrap}.buy{background:var(--y);color:#0d1236;border-color:var(--y);font-weight:700}
+.buy:disabled{opacity:.4;cursor:not-allowed}.x{border:0;background:none;color:var(--mute);padding:8px;min-width:44px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 96px auto;gap:8px;margin-top:12px}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.a{border-radius:14px;padding:12px;border:2px solid var(--line);text-align:center;font-size:13px}
+.a svg{width:44px;height:44px;display:block;margin:0 auto 6px}.a b{display:block;font-size:14px}.a.lk{opacity:.45;filter:grayscale(1)}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap g2">
+ <div class="card"><h2>Reward shop</h2><p class="muted" style="margin:-6px 0 8px">Spend coins on real treats. You earn 1 coin per 10 XP. Starter rewards below — edit them to your own.</p>
+  <div id="rewards"></div>
+  <form class="add" id="addR"><input id="rn" placeholder="Reward, e.g. new headphones" aria-label="Reward name" required><input id="rc" type="number" min="10" step="10" value="300" aria-label="Cost in coins"><button>Add</button></form>
+  <div id="bought" class="muted" style="margin-top:10px"></div></div>
+ <div class="card"><h2>Achievements <span class="muted" id="ac"></span></h2><div class="ach" id="ach"></div></div>
+</div></section>
+
+<style>
+.h{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:2px solid var(--line)}.h:first-child{border-top:0}
+.tag{font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px;background:var(--cob);color:#fff;white-space:nowrap}
+.h .w{flex:1}.h .xp{font-weight:700;white-space:nowrap}
+.tg{display:flex;flex-wrap:wrap;gap:6px}.tg button{min-width:52px}.tg button.on,.chips button.on{background:var(--cob);border-color:var(--cob);color:#fff}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap g2">
+ <div class="card"><h2>Battle log</h2><div id="hist"></div></div>
+ <div class="card"><h2>Settings</h2>
+  <label class="muted" for="nmi">Hero name</label><input id="nmi" style="width:100%;margin:4px 0 14px">
+  <div class="muted" style="margin-bottom:6px">Gym days — sets your weekly goal and boss HP. Workouts on these days earn +15 XP.</div>
+  <div class="tg" id="dayTg"></div>
+  <div class="g2" style="gap:10px;margin-top:14px"><label class="muted">Daily water goal (glasses)<input id="wgI" type="number" min="1" max="20" style="width:100%;margin-top:4px"></label><label class="muted">Daily step goal<input id="sgI" type="number" min="1000" step="500" style="width:100%;margin-top:4px"></label></div>
+  <p class="muted" style="margin:10px 0 0">Water goal: +20 XP. Walking: +3 XP per 1,000 steps (up to 30), +20 XP at your goal.</p>
+  <p class="muted" id="sync" style="margin:14px 0 0">Progress saves in this browser.</p></div>
+</div></section>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(5,8,30,.6);display:none;place-items:center;padding:16px;z-index:9}.ov.show{display:grid}
+.dlg{width:min(460px,100%);background:var(--card);border-radius:22px;padding:22px;border:2px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}
+.mins{display:flex;gap:10px;align-items:center}.mins input[type=range]{flex:1;min-height:auto;border:0;padding:0;accent-color:var(--cob)}
+.mins b{font-size:22px;width:80px;text-align:right;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(140%);background:#0d1236;color:#fff;border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:center;transition:transform .3s;z-index:10;width:max-content;max-width:calc(100% - 24px)}
+.toast.show{transform:translateX(-50%)}.toast button{background:var(--y);color:#0d1236;border:0;font-weight:700}
+</style>
+<div class="ov" id="ov"><form class="dlg" id="lf">
+ <h2>Log a workout</h2>
+ <div class="muted">What did you train?</div><div class="chips" id="types"></div>
+ <div class="muted">How long?</div>
+ <div class="mins"><input type="range" id="mr" min="10" max="150" step="5" value="45" aria-label="Minutes"><b class="px" id="mv">45 min</b></div>
+ <p class="muted" id="prev" style="margin:14px 0"></p>
+ <div style="display:flex;gap:10px"><button type="button" id="cx" style="flex:1">Cancel</button><button class="go" style="flex:2;min-height:48px;font-size:17px">Attack!</button></div>
+</form></div>
+<div class="toast" id="toast"><span id="tm"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TYPES=['Strength','Legs','Cardio','Mobility','Sport','Full body'];
+const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const BOSSES=['Couch Golem','Snooze Hydra','Lord Procrastinus','The Donut Wyrm','Excuse Kraken','Count Scrollula','Sir Skips-a-Lot','The Blanket Beast','Rainy Day Ogre','Netflix Lich'];
+const HUES=[[255,90,110],[150,90,255],[60,200,140],[255,140,60],[60,170,255],[230,80,200]];
+const TITLES=[[1,'Couch Recruit'],[3,'Gym Rookie'],[6,'Iron Apprentice'],[10,'Rep Knight'],[15,'Barbell Baron'],[21,'Sweat Sorcerer'],[28,'Titan'],[36,'Legend of the Rack']];
+const QUESTS={show:['Show up','Log any workout',()=>true],long:['Long haul','Train 45+ minutes',l=>l.min>=45],half:['Half-hour hero','Train 30+ minutes',l=>l.min>=30],
+ legs:['Never skip leg day','Log a Legs session',l=>l.type=='Legs'],cardio:['Heart pump','Log a Cardio session',l=>l.type=='Cardio'],iron:['Pump iron','Log a Strength session',l=>l.type=='Strength'],
+ early:['Early bird','Log before 10 am',l=>new Date(l.t).getHours()<10],mob:['Bend, don\'t break','Log a Mobility session',l=>l.type=='Mobility'],sched:['By the book','Train on a gym day',l=>l.sch],
+ full:['Total package','Log a Full body session',l=>l.type=='Full body']};
+const DEF={v:1,m4:1,m5:1,name:'Player 1',days:[1,2,4,6],logs:[],spent:0,bought:[],rewards:[{id:'r1',name:'New gym shirt',cost:400},{id:'r2',name:'Takeout night',cost:200},{id:'r3',name:'New video game',cost:800}],u:0};
+let S;try{S=JSON.parse(localStorage.getItem('gymquest'))}catch(e){}
+if(!S||!S.logs)S=JSON.parse(JSON.stringify(DEF));
+const norm=o=>{o.water=o.water||{};o.walk=o.walk||{};o.wg=o.wg||8;o.sg=o.sg||8000;if(!o.m4){if(String(o.days)=='0,2,4')o.days=[0,1,3,4];o.m4=1}if(!o.m5){if(['0,1,3,4','0,2,4'].includes(String(o.days)))o.days=[1,2,4,6];o.m5=1}return o};norm(S);
+let ref=null,chain=Promise.resolve(),lastBoss=null;
+
+const pad=n=>String(n).padStart(2,'0');
+const dk=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const wd=d=>(new Date(d).getDay()+6)%7;
+const wkStart=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-wd(x));return x.getTime()};
+const goal=()=>Math.max(1,S.days.length);
+const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
+function todaysQuests(){const pool=Object.keys(QUESTS).filter(k=>k!='show');const h=hash(dk(Date.now()));const a=pool[h%pool.length];const rest=pool.filter(k=>k!=a);return['show',a,rest[(h>>5)%rest.length]]}
+function weekCount(ws,ex){return S.logs.filter(l=>l!==ex&&wkStart(l.t)==ws).length}
+function levelOf(xp){let l=1,need=100;while(xp>=need){xp-=need;l++;need=100+(l-1)*40}return{l,xp,need}}
+function stats(){
+ const xp=S.logs.reduce((a,l)=>a+l.xp,0)+Object.keys(S.water).reduce((a,k)=>a+wxp(S.water[k]),0)+Object.keys(S.walk).reduce((a,k)=>a+sxp(S.walk[k]),0)+50*(perfect(S.water,S.wg)+perfect(S.walk,S.sg));const coins=Math.floor(xp/10)-S.spent;
+ const weeks={};S.logs.forEach(l=>{const w=wkStart(l.t);weeks[w]=(weeks[w]||0)+1});
+ let streak=0,w=wkStart(Date.now());if((weeks[w]||0)<goal())w-=7*864e5;
+ while((weeks[w]||0)>=goal()){streak++;const d=new Date(w);d.setDate(d.getDate()-7);w=d.getTime()}
+ const bosses=S.logs.filter(l=>l.boss).length,mins=S.logs.reduce((a,l)=>a+l.min,0),qs=S.logs.reduce((a,l)=>a+(l.q||[]).length,0);
+ const early=S.logs.filter(l=>new Date(l.t).getHours()<10).length;
+ const steps=Object.values(S.walk).reduce((a,v)=>a+v,0),best=Math.max(0,...Object.values(S.walk));
+ return{xp,coins,streak,bosses,mins,qs,early,n:S.logs.length,wst:dayStreak(S.water,S.wg),sst:dayStreak(S.walk,S.sg),steps,best,wdays:Object.values(S.water).filter(v=>v>=S.wg).length}}
+const wxp=g=>g>=S.wg?20:0;
+function weekHits(m,g,ws){let n=0;for(let k=0;k<7;k++)if((m[dk(ws+k*864e5+3600e3)]||0)>=g)n++;return n}
+function perfect(m,g){const W=new Set(Object.keys(m).map(k=>wkStart(new Date(k+'T12:00'))));let n=0;W.forEach(w=>{if(weekHits(m,g,w)==7)n++});return n}
+const sxp=n=>Math.min(Math.floor(n/1000)*3,30)+(n>=S.sg?20:0);
+function dayStreak(m,g){let d=new Date();d.setHours(12,0,0,0);if((m[dk(d)]||0)<g)d.setDate(d.getDate()-1);let n=0;while((m[dk(d)]||0)>=g){n++;d.setDate(d.getDate()-1)}return n}
+
+function save(){S.u=Date.now();try{localStorage.setItem('gymquest',JSON.stringify(S))}catch(e){}
+ if(ref){const data={state:JSON.stringify(S)};chain=chain.then(()=>ref.set(data)).catch(()=>{$('sync').textContent='Could not sync just now — saved in this browser.'})}}
+
+const SPR=[
+ ['KK..........','KWK.........','KWWK........','.KWWK.......','.KWWWK..KKKK','..KWWWKKDDDD','..KKWKDDMMMM','...KKDMMMMMM','....KDMMLLMM','...KDDMMMMMM','...KDKKKMMMM','...KDMKEEKMM','...KDMMKEEKM','...KDDMMKKMM','....KDMMMMMM','....KDKKKKKK','....KDKWKWKW','....KDKKKKKK','.KKKKDDMMMMM','KAARKKDDDDDD','KARRAKKDDDDD','KAAAAAKKDDDD'],
+ ['........KKKK','......KKAAAA','.....KAAAAAA','....KAARAAAA','...KAARAAAAA','...KARAKKKKK','..KAARKWWWWW','..KARKWWWWWW','..KARKWKKKWW','..KARKWKEEKW','..KAAKWKEEKW','..KAAKWWKKWW','..KAAKWWWWWK','..KAARKWWWWW','..KAARKWKWKW','..KAAAKKWKWK','.KAAAARKKKKK','.KAARAAAKGGK','KAARAAAAAKGG','KARAAAAAAAKK','KAAAAAAAAAAA','KKKKKKKKKKKK'],
+ ['KK......KKKK','KHK...KKRRRR','.KHK.KRRAAAA','..KHKRAAAAAA','..KHKRAAAAAA','...KRAAAAKAA','...KRAAAAAAA','...KRAAKKKKK','...KRAKEEEKK','...KRAAKKKKK','...KRAAAAAKA','...KRAAKAKAK','...KRAAAAAAA','...KRAAKAKAK','....KRAAAAAA','....KKRAAAAA','..KKMMKKAAAA','.KMMMMMKKKKK','KMMLMMMMDDDD','KMLMMMMMDMMD','KMMMMMMMDDDD','KKKKKKKKKKKK'],
+ ['K.....K.....','KHK..KHK....','KHHK.KHK....','.KHHKKHHK...','.KHHHKHHKKKK','..KHHKKKDDDD','..KKKDDMMMMM','...KDMMLMMFM','...KDMLMMMFF','..KDDKKKKMMF','..KDKYEEEKMM','..KDKEEEKKMM','..KDDKKKMMMM','...KDDMMFMMM','...KDDMFMMMM','..KKDKKKKKKK','.KDDKWKFWKFF','.KDDKKWFFFYY','KAKDDKKWKWKW','KAAKDDKKKKKK','KARAKDDDDDDD','KKKKKKKKKKKK']];
+const PAL=[
+ {D:'#5c0f1e',M:'#a3182f',L:'#e04a4a',E:'#ffe14d'},
+ {D:'#24124a',M:'#4b2596',L:'#8a5cf0',E:'#5ff0ff'},
+ {D:'#10365a',M:'#2569aa',L:'#76bdea',E:'#ff4d5e'},
+ {D:'#561c07',M:'#ad440e',L:'#ee8a2c',E:'#fff1a8'},
+ {D:'#26262f',M:'#4f4f5e',L:'#8e8ea3',E:'#ff3030'}];
+const FIX={F:'#ff6a00',Y:'#ffd23f',K:'#0b0712',W:'#efe6d0',H:'#e6dbbd',A:'#26283e',R:'#5f6488',G:'#d9a520'};
+function bossSvg(ws,hpFrac){
+ const i=Math.abs(Math.round(ws/(7*864e5)))%BOSSES.length,dead=hpFrac<=0,hurt=hpFrac<.5&&!dead;
+ const rows=SPR[i%SPR.length].map(r=>(r+[...r].reverse().join('')).split(''));
+ if(hurt)[[15,6],[16,7],[16,8],[17,9],[16,10],[17,11]].forEach(([x,y])=>{if(rows[y][x]!='.')rows[y][x]='K'});
+ const si=i%SPR.length,pal={...FIX,...(si==3?{D:'#2a0a0c',M:'#4d1212',L:'#7c2418',E:'#ff8a1f'}:PAL[i%PAL.length])};if(hurt)pal.E='#ff2a2a';if(dead)pal.E=pal.D;
+ const P=9,ox=52,oy=16;let px='',eyes='',mol='';
+ rows.forEach((r,y)=>{let x=0;while(x<24){const ch=r[x];let n=1;while(x+n<24&&r[x+n]==ch)n++;
+  if(ch!='.'){const rc=`<rect x="${ox+x*P}" y="${oy+y*P}" width="${n*P}" height="${P}" fill="${pal[ch]}"/>`;if(ch=='E')eyes+=rc;else if(ch=='F'||ch=='Y')mol+=rc;else px+=rc}x+=n}});
+ const fl=k=>[...Array(21)].map((_,n)=>{const x=n*16-4,h=22+((n*37+k*53)%5)*10,t=(w,hh,c)=>`<rect x="${x+(16-w)/2}" y="${214-hh}" width="${w}" height="${hh}" fill="${c}"/>`;
+  return t(16,h*.45|0,'#8f1a0c')+t(12,h*.75|0,'#b3200f')+t(8,h*.95|0,'#d93a10')+t(4,h,'#e8501a')+t(12,h*.35|0,'#ff6a00')+t(8,h*.5|0,'#ff8a1f')+t(4,h*.4|0,'#ffd23f')}).join('');
+ const sky=['#07050f','#0c0612','#140814','#1f0a12','#2e0c10'].map((c,k)=>`<rect y="${k*44}" width="320" height="44" fill="${c}"/>`).join('');
+ const floor=`<rect y="214" width="320" height="26" fill="#1a0608"/>`+[...Array(10)].map((_,k)=>`<rect x="${k*32+(k%2)*10}" y="${220+(k%3)*6}" width="14" height="3" fill="#ff6a00" opacity=".7"/>`).join('');
+ return `${sky}${dead?'':`<g class="fa">${fl(0)}</g><g class="fb">${fl(3)}</g>`}${floor}
+ <rect x="${ox+18}" y="${oy+198}" width="180" height="9" fill="#000" opacity=".55"/>
+ <g shape-rendering="crispEdges" ${dead?`transform="translate(0 36)" opacity=".55" style="filter:grayscale(1)"`:''}><g class="${dead?'':'pbob'}">${px}<g class="${dead?'':'molten'}">${mol}</g><g class="${dead?'':'pblink'}">${eyes}</g></g></g>
+ ${dead?'<rect x="64" y="92" width="192" height="44" fill="#ffd23f" stroke="#0b0712" stroke-width="6" shape-rendering="crispEdges"/><text x="160" y="124" text-anchor="middle" font-family="Silkscreen,monospace" font-size="26" fill="#0b0712">DEFEATED</text>':''}`}
+
+const MEDALS=[['First blood','Log your first workout',s=>s.n>=1],['Regular','10 workouts',s=>s.n>=10],['Committed','25 workouts',s=>s.n>=25],['Half century','50 workouts',s=>s.n>=50],['Centurion','100 workouts',s=>s.n>=100],
+ ['Boss slayer','Defeat a weekly boss',s=>s.bosses>=1],['Monster hunter','Defeat 5 bosses',s=>s.bosses>=5],['Boss nemesis','Defeat 20 bosses',s=>s.bosses>=20],['On fire','3-week streak',s=>s.streak>=3],['Unstoppable','8-week streak',s=>s.streak>=8],
+ ['Marathoner','1,000 minutes trained',s=>s.mins>=1000],['Dawn patrol','5 workouts before 10 am',s=>s.early>=5],['Quest master','Complete 25 quests',s=>s.qs>=25],['Perfect week','Hit water and steps all 7 days of a week',()=>{const a=new Set(Object.keys(S.water).map(k=>wkStart(new Date(k+'T12:00'))));for(const w of a)if(weekHits(S.water,S.wg,w)==7&&weekHits(S.walk,S.sg,w)==7)return true;return false}],['Hydrated','Water goal 7 days in a row',s=>s.wst>=7],['Fountain','Hit your water goal 30 days',s=>s.wdays>=30],['Trailblazer','10,000 steps in one day',s=>s.best>=10000],['Wanderer','100,000 total steps',s=>s.steps>=1e5],['Globetrotter','1,000,000 total steps',s=>s.steps>=1e6]];
+const medal=(on,i)=>{const cols=['#ffd23f','#c0c8e8','#e8955a'];const c=cols[i%3];return `<svg viewBox="0 0 44 44"><path d="M14 2h7l-3 14h-7zM30 2h-7l3 14h7z" fill="${on?'#2340d8':'#888'}"/><circle cx="22" cy="28" r="14" fill="${c}" stroke="#0d1236" stroke-width="2.5"/><path d="M22 20l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="#0d1236" opacity=".75"/></svg>`};
+
+function render(){
+ const s=stats(),L=levelOf(s.xp);
+ $('lv').textContent=L.l;$('nm').textContent=S.name;$('tt').textContent=TITLES.filter(t=>L.l>=t[0]).pop()[1];
+ $('xb').style.width=(L.xp/L.need*100)+'%';$('xt').textContent=`${L.xp} / ${L.need} XP to level ${L.l+1}`;
+ $('sk').textContent=s.streak;$('cn').textContent=s.coins;$('tot').textContent=s.n;
+ const ws=wkStart(Date.now()),wc=weekCount(ws),hp=Math.max(0,goal()-wc),frac=hp/goal();
+ const bi=Math.round(ws/(7*864e5))%BOSSES.length;$('bn').textContent=BOSSES[bi];
+ $('bl').textContent=hp?'Weekly boss':'Slain! +150 XP';$('bsvg').innerHTML=bossSvg(ws,frac);
+ $('hpb').style.width=frac*100+'%';$('hpt').textContent=hp?`${hp*100} / ${goal()*100} HP — ${hp} more workout${hp>1?'s':''} to win this week`:`Defeated in ${wc} workouts. A new boss appears Monday.`;
+ if(lastBoss!==null&&wc>lastBoss){$('bfig').classList.remove('shake');void $('bfig').offsetWidth;$('bfig').classList.add('shake')}lastBoss=wc;
+ const td=wd(Date.now());
+ $('days').innerHTML=DN.map((d,i)=>{const t=ws+i*864e5,n=S.logs.filter(l=>dk(l.t)==dk(t+3600e3)).length;
+  return `<div class="day${S.days.includes(i)?' s':''}${n?' d':''}${i==td?' t':''}">${d}<b class="px">${n?'✓':S.days.includes(i)?'•':''}</b></div>`}).join('');
+ $('wk').textContent=`Gym ${goal()} days a week; water and walking every day. A full 7/7 week of water or walking earns a +50 XP bonus each.`;
+ $('wlG').textContent=`${wc}/${goal()}`;
+ const pips=(m,g,c)=>DN.map((_,k)=>{const v=m[dk(ws+k*864e5+3600e3)]||0;return `<div class="pip ${v>=g?c:v?'part':''}${k==td?' t':''}"></div>`}).join('');
+ const hw=weekHits(S.water,S.wg,ws),hs=weekHits(S.walk,S.sg,ws);
+ $('pW').innerHTML=pips(S.water,S.wg,'w');$('pS').innerHTML=pips(S.walk,S.sg,'s');
+ $('wlW').textContent=`${hw}/7${hw==7?' · perfect week +50':''}`;$('wlS').textContent=`${hs}/7${hs==7?' · perfect week +50':''}`;
+ const tq=todaysQuests(),doneQ=new Set(S.logs.filter(l=>dk(l.t)==dk(Date.now())).flatMap(l=>l.q||[]));
+ $('quests').innerHTML=tq.map(k=>`<div class="q${doneQ.has(k)?' on':''}"><div class="chk">${doneQ.has(k)?'<svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 8l4 4 8-9" stroke="#fff" stroke-width="3" fill="none"/></svg>':''}</div><div><div class="qn"><b>${QUESTS[k][0]}</b></div><div class="muted">${QUESTS[k][1]}</div></div><span class="qx">+25 XP</span></div>`).join('');
+ $('rewards').innerHTML=S.rewards.length?S.rewards.map(r=>`<div class="rw"><span class="nm">${esc(r.name)}</span><span class="cost px">${r.cost}c</span><button class="buy" data-buy="${esc(r.id)}" ${s.coins<r.cost?'disabled':''}>Claim</button><button class="x" data-del="${esc(r.id)}" aria-label="Remove reward">✕</button></div>`).join(''):'<p class="muted">No rewards yet. Add something you actually want.</p>';
+ $('bought').textContent=S.bought.length?'Claimed: '+S.bought.slice(-4).reverse().map(b=>b.name).join(', '):'';
+ const got=MEDALS.filter(m=>m[2](s)).length;$('ac').textContent=`${got}/${MEDALS.length}`;
+ $('ach').innerHTML=MEDALS.map((m,i)=>{const on=m[2](s);return `<div class="a${on?'':' lk'}">${medal(on,i)}<b>${m[0]}</b>${m[1]}</div>`}).join('');
+ const H=S.logs.slice().sort((a,b)=>b.t-a.t).slice(0,15);
+ $('hist').innerHTML=H.length?H.map(l=>`<div class="h"><span class="tag">${esc(l.type)}</span><span class="w">${new Date(l.t).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} · ${l.min} min${l.boss?' · <b>boss slain</b>':''}</span><span class="xp">+${l.xp}</span><button class="x" data-rm="${esc(l.id)}" aria-label="Delete entry">✕</button></div>`).join(''):'<p class="muted">No battles yet. Your first workout deals the first blow.</p>';
+ if(document.activeElement!==$('nmi'))$('nmi').value=S.name;
+ if(document.activeElement!==$('wgI'))$('wgI').value=S.wg;if(document.activeElement!==$('sgI'))$('sgI').value=S.sg;
+ const T=dk(Date.now()),wg=S.water[T]||0,st=S.walk[T]||0;
+ $('wBig').innerHTML=`${wg}<small> / ${S.wg} glasses · ${wg*8} oz</small>`;$('wSt').textContent=s.wst?`${s.wst}-day streak`:'';
+ $('wEarn').textContent=wg>=S.wg?'+20 XP earned':`${S.wg-wg} to go`;
+ const drop=f=>`<svg viewBox="0 0 8 10"><path d="M3 0h2v1h1v2h1v2h1v4h-1v1h-6v-1h-1v-4h1v-2h1v-2h1z" fill="#0b0712"/><path d="M3 1h2v2h1v2h1v3h-1v1h-4v-1h-1v-3h1v-2h1z" fill="${f?'#3fa9f5':'var(--card)'}"/>${f?'<rect x="2" y="4" width="1" height="2" fill="#bfe6ff"/>':''}</svg>`;
+ $('drops').innerHTML=[...Array(Math.max(S.wg,wg))].map((_,k)=>`<button class="drop" data-dr="${k}" aria-label="Glass ${k+1}">${drop(k<wg)}</button>`).join('');
+ $('sBig').innerHTML=`${st.toLocaleString()}<small> / ${S.sg.toLocaleString()} steps</small>`;$('sSt').textContent=s.sst?`${s.sst}-day streak`:'';
+ $('sBar').style.width=Math.min(100,st/S.sg*100)+'%';$('sEarn').textContent=sxp(st)?`+${sxp(st)} XP earned`:'+3 XP per 1k';
+ const last7=[...Array(7)].map((_,k)=>{const d=new Date();d.setDate(d.getDate()-6+k);return d});
+ const mini=(m,g,cl)=>last7.map(d=>{const v=m[dk(d)]||0;return `<div class="${v>=g?'hit':cl}" style="height:${Math.min(100,v/g*100)}%" title="${v}"></div>`}).join('');
+ $('wMini').innerHTML=mini(S.water,S.wg,'wa');$('sMini').innerHTML=mini(S.walk,S.sg,'sw');
+ $('wMl').innerHTML=$('sMl').innerHTML=last7.map((d,k)=>`<span>${k==6?'Today':DN[wd(d)][0]}</span>`).join('');
+ $('dayTg').innerHTML=DN.map((d,i)=>`<button type="button" class="${S.days.includes(i)?'on':''}" data-day="${i}" aria-pressed="${S.days.includes(i)}">${d}</button>`).join('');
+}
+
+let ty='Strength';
+function draft(){const now=Date.now(),l={id:'l'+now.toString(36),t:now,type:ty,min:+$('mr').value,sch:S.days.includes(wd(now))};
+ const today=new Set(S.logs.filter(x=>dk(x.t)==dk(now)).flatMap(x=>x.q||[]));
+ l.q=todaysQuests().filter(k=>!today.has(k)&&QUESTS[k][2](l));
+ const wc=weekCount(wkStart(now));l.boss=wc+1==goal()?1:0;
+ l.xp=40+Math.round(Math.min(l.min,120)*.5)+(l.sch?15:0)+l.q.length*25+(l.boss?150:0);return l}
+function preview(){const l=draft();$('mv').textContent=l.min+' min';
+ $('prev').textContent=`Worth ${l.xp} XP`+(l.q.length?` · completes ${l.q.length} quest${l.q.length>1?'s':''}`:'')+(l.sch?' · gym-day bonus':'')+(l.boss?' · finishes off the boss!':'')}
+$('types').innerHTML=TYPES.map(t=>`<button type="button" data-ty="${t}">${t}</button>`).join('');
+function setTy(t){ty=t;document.querySelectorAll('[data-ty]').forEach(b=>{b.classList.toggle('on',b.dataset.ty==t);b.setAttribute('aria-pressed',b.dataset.ty==t)});preview()}
+$('logBtn').onclick=()=>{setTy(ty);$('ov').classList.add('show');$('mr').focus()};
+$('cx').onclick=()=>$('ov').classList.remove('show');
+$('ov').onclick=e=>{if(e.target.id=='ov')$('ov').classList.remove('show')};
+$('types').onclick=e=>{const b=e.target.closest('[data-ty]');if(b)setTy(b.dataset.ty)};
+$('mr').oninput=preview;
+let tmr,undoId=null;
+function toast(msg,id){$('tm').textContent=msg;undoId=id;$('undo').style.display=id?'':'none';$('toast').classList.add('show');clearTimeout(tmr);tmr=setTimeout(()=>$('toast').classList.remove('show'),5000)}
+$('lf').onsubmit=e=>{e.preventDefault();const before=levelOf(stats().xp).l,l=draft();S.logs.push(l);save();$('ov').classList.remove('show');render();
+ const after=levelOf(stats().xp).l;toast(after>before?`LEVEL UP! You're level ${after}. +${l.xp} XP`:l.boss?`Boss defeated! +${l.xp} XP`:`Hit for 100 damage. +${l.xp} XP`,l.id)};
+$('undo').onclick=()=>{if(undoId){S.logs=S.logs.filter(l=>l.id!==undoId);save();render()}$('toast').classList.remove('show')};
+$('hist').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;const l=S.logs.find(x=>x.id==b.dataset.rm);S.logs=S.logs.filter(x=>x!==l);save();render();toast('Entry deleted.',null)};
+$('rewards').onclick=e=>{const by=e.target.closest('[data-buy]'),dl=e.target.closest('[data-del]');
+ if(by){const r=S.rewards.find(x=>x.id==by.dataset.buy);if(r&&stats().coins>=r.cost){S.spent+=r.cost;S.bought.push({name:r.name,cost:r.cost,t:Date.now()});save();render();toast(`Enjoy it: ${r.name}`,null)}}
+ if(dl){S.rewards=S.rewards.filter(x=>x.id!=dl.dataset.del);save();render()}};
+$('addR').onsubmit=e=>{e.preventDefault();const n=$('rn').value.trim(),c=Math.max(10,+$('rc').value||10);if(!n)return;S.rewards.push({id:'r'+Date.now().toString(36),name:n.slice(0,60),cost:c});$('rn').value='';save();render()};
+$('nmi').onchange=()=>{S.name=$('nmi').value.trim().slice(0,30)||'Player 1';save();render()};
+$('dayTg').onclick=e=>{const b=e.target.closest('[data-day]');if(!b)return;const i=+b.dataset.day;
+ S.days=S.days.includes(i)?S.days.filter(x=>x!=i):[...S.days,i].sort();if(!S.days.length)S.days=[i];save();render()};
+function setDay(m,v,msg){const T=dk(Date.now()),before=levelOf(stats().xp).l,was=m[T]||0;m[T]=Math.max(0,v);if(!m[T])delete m[T];save();render();
+ const after=levelOf(stats().xp).l;if(after>before)toast(`LEVEL UP! You're level ${after}.`,null);else if(msg&&was<msg[0]&&v>=msg[0])toast(msg[1],null)}
+$('wAdd').onclick=()=>setDay(S.water,(S.water[dk(Date.now())]||0)+1,[S.wg,'Hydration goal hit! +20 XP']);
+$('wSub').onclick=()=>setDay(S.water,(S.water[dk(Date.now())]||0)-1);
+$('drops').onclick=e=>{const b=e.target.closest('[data-dr]');if(!b)return;const k=+b.dataset.dr,c=S.water[dk(Date.now())]||0;setDay(S.water,k<c?k:k+1,[S.wg,'Hydration goal hit! +20 XP'])};
+document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>setDay(S.walk,(S.walk[dk(Date.now())]||0)+(+b.dataset.st),[S.sg,'Step goal crushed! +20 XP']));
+$('sForm').onsubmit=e=>{e.preventDefault();const v=Math.round(+$('sIn').value);if(!(v>=0)||$('sIn').value==='')return;$('sIn').value='';setDay(S.walk,Math.min(v,200000),[S.sg,'Step goal crushed! +20 XP'])};
+$('wgI').onchange=()=>{S.wg=Math.min(20,Math.max(1,Math.round(+$('wgI').value)||8));save();render()};
+$('sgI').onchange=()=>{S.sg=Math.min(50000,Math.max(1000,Math.round(+$('sgI').value)||8000));save();render()};
+render();
+
+(async()=>{try{const db=await claude.use('db'),u=await claude.use('user');if(!db||!u)return;const id=await u.id();if(!id)return;
+ ref=db.collection('data/users/'+id).doc('save');
+ ref.onSnapshot(snap=>{
+  if(snap.exists){let r;try{r=JSON.parse(snap.data().state)}catch(e){return}
+   if(r&&r.logs&&(r.u||0)>=(S.u||0)){S=norm(r);try{localStorage.setItem('gymquest',JSON.stringify(S))}catch(e){}render()}
+   else if(r&&(S.u||0)>(r.u||0))save()}
+  else if(!snap.metadata.fromCache&&S.u)save();
+  $('sync').textContent='Progress syncs to your Claude account, so it follows you across devices.'},()=>{});
+}catch(e){}})();
+}
+</script>
+</body>
+</html>
